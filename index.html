@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verbatim — Translation</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:          #f7f7f5;
+    --surface:     #ffffff;
+    --border:      #e8e8e5;
+    --text:        #1a1a18;
+    --muted:       #9a9a96;
+    --accent:      #3d6bff;
+    --accent-soft: #eef1ff;
+    --danger:      #dc2626;
+    --radius:      10px;
+    --shadow-sm:   0 1px 3px rgba(0,0,0,.07);
+    --shadow-md:   0 4px 16px rgba(0,0,0,.10), 0 1px 4px rgba(0,0,0,.05);
+    --font:        system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono:        "SFMono-Regular", Consolas, monospace;
+    --t:           180ms ease;
+  }
+
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── Header ────────────────────────────────────────────────────────────── */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 24px;
+    height: 56px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  .logo {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -.3px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+  .logo-mark {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-mark svg { fill: #fff; }
+
+  .header-controls { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+
+  .lang-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 8px;
+  }
+  .lang-bar select {
+    border: none; background: transparent; font: inherit;
+    font-size: 13.5px; font-weight: 500; color: var(--text);
+    cursor: pointer; outline: none; padding: 2px 4px;
+    appearance: none; -webkit-appearance: none;
+  }
+  .lang-sep { color: var(--muted); font-size: 13px; user-select: none; }
+
+  .btn-icon {
+    width: 28px; height: 28px;
+    border: none; background: transparent; border-radius: 6px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    color: var(--muted); transition: background var(--t), color var(--t); flex-shrink: 0;
+  }
+  .btn-icon:hover { background: var(--border); color: var(--text); }
+
+  .api-key-wrap { position: relative; display: flex; align-items: center; }
+  .api-key-wrap input {
+    font: inherit; font-size: 13px; font-family: var(--mono);
+    color: var(--text); background: var(--bg);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 34px 5px 10px; width: 210px; outline: none;
+    transition: border var(--t), box-shadow var(--t); letter-spacing: .04em;
+  }
+  .api-key-wrap input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(61,107,255,.12);
+  }
+  .api-key-toggle {
+    position: absolute; right: 8px;
+    background: none; border: none; cursor: pointer;
+    color: var(--muted); display: flex; align-items: center; padding: 0;
+    transition: color var(--t);
+  }
+  .api-key-toggle:hover { color: var(--text); }
+
+  /* ── Layout ────────────────────────────────────────────────────────────── */
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    overflow: hidden;
+  }
+
+  /* ── Source panel ──────────────────────────────────────────────────────── */
+  .source-panel {
+    display: flex; flex-direction: column;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .panel-label {
+    font-size: 11px; font-weight: 600; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--muted);
+    padding: 14px 20px 10px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  #source-input {
+    flex: 1; resize: none; border: none; outline: none;
+    font: inherit; font-size: 15px; line-height: 1.7;
+    color: var(--text); background: transparent; padding: 20px;
+    scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  }
+  #source-input::placeholder { color: var(--muted); }
+
+  .source-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 20px; border-top: 1px solid var(--border); flex-shrink: 0;
+  }
+  .char-count { font-size: 12px; color: var(--muted); }
+
+  .btn-translate {
+    display: flex; align-items: center; gap: 7px;
+    padding: 9px 20px; background: var(--accent); color: #fff;
+    border: none; border-radius: 8px; font: inherit; font-size: 14px;
+    font-weight: 600; cursor: pointer;
+    transition: background var(--t), transform 80ms ease, opacity var(--t);
+    letter-spacing: -.1px;
+  }
+  .btn-translate:hover { background: #2f56e0; }
+  .btn-translate:active { transform: scale(.98); }
+  .btn-translate:disabled { opacity: .45; cursor: default; transform: none; }
+  .btn-translate .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
+    border-radius: 50%; animation: spin .7s linear infinite; display: none;
+  }
+  .btn-translate.loading .spinner { display: block; }
+  .btn-translate.loading .btn-label { display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Output panel ──────────────────────────────────────────────────────── */
+  .output-panel { display: flex; flex-direction: column; overflow: hidden; }
+  .output-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 28px 10px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .btn-clear {
+    font: inherit; font-size: 12px; color: var(--muted);
+    background: none; border: none; cursor: pointer;
+    padding: 3px 8px; border-radius: 5px;
+    transition: background var(--t), color var(--t);
+  }
+  .btn-clear:hover { background: var(--border); color: var(--text); }
+
+  .progress-bar { height: 2px; background: var(--border); flex-shrink: 0; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 400ms ease; }
+
+  .segments-wrap {
+    flex: 1; overflow-y: auto; padding: 24px 28px 40px;
+    display: flex; flex-direction: column; gap: 6px;
+    scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  }
+
+  /* ── Empty / error ─────────────────────────────────────────────────────── */
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    flex: 1; gap: 12px; color: var(--muted); text-align: center;
+    pointer-events: none; padding: 40px;
+  }
+  .empty-icon { opacity: .35; }
+  .empty-state p { font-size: 14px; line-height: 1.5; }
+
+  .toast {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: #fef2f2; border: 1px solid #fecaca;
+    border-radius: var(--radius); padding: 14px 16px;
+    font-size: 13.5px; color: var(--danger); margin-bottom: 8px;
+  }
+  .toast svg { flex-shrink: 0; margin-top: 1px; }
+
+  /* ── Segment states ────────────────────────────────────────────────────── */
+  .segment { border-radius: var(--radius); transition: all var(--t); }
+
+  /* PENDING */
+  .segment.pending {
+    padding: 10px 14px;
+    color: var(--muted);
+    font-size: 15px; line-height: 1.7;
+  }
+
+  /* ACTIVE (streaming) */
+  .segment.active {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+  }
+  .segment.active .seg-source {
+    padding: 14px 18px 12px;
+    color: var(--muted); font-size: 14px; line-height: 1.65;
+    border-bottom: 1px solid var(--border);
+  }
+  .segment.active .seg-source-label {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    letter-spacing: .07em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 5px; opacity: .8;
+  }
+  .segment.active .seg-target {
+    padding: 14px 18px 16px;
+    font-size: 15px; line-height: 1.75; color: var(--text); min-height: 52px;
+  }
+  .segment.active .seg-target::after {
+    content: "▋"; font-size: 13px; color: var(--accent);
+    animation: blink .9s step-end infinite; margin-left: 1px;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* PHRASE-LOADING (done streaming, waiting for phrase analysis) */
+  .segment.phraseLoading {
+    padding: 10px 14px;
+    font-size: 15px; line-height: 1.75; color: var(--text);
+    position: relative;
+  }
+  .phrase-loading-bar {
+    display: inline-block;
+    margin-left: 8px;
+    width: 32px; height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--accent-soft) 100%);
+    animation: shimmer 1.2s ease-in-out infinite alternate;
+    vertical-align: middle;
+    opacity: 0.7;
+  }
+  @keyframes shimmer { from { opacity: .35; } to { opacity: .85; } }
+
+  /* INTERACTIVE (phrases clickable) */
+  .segment.interactive {
+    padding: 10px 14px;
+    font-size: 15px; line-height: 1.85; color: var(--text);
+  }
+
+  /* ADJUSTING */
+  .segment.adjusting {
+    padding: 10px 14px;
+    font-size: 15px; line-height: 1.85;
+    color: var(--muted);
+    position: relative;
+  }
+  .segment.adjusting::after {
+    content: '';
+    position: absolute; bottom: 6px; right: 10px;
+    width: 10px; height: 10px;
+    border: 1.5px solid var(--muted); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin .7s linear infinite;
+  }
+
+  /* DONE */
+  .segment.done {
+    padding: 10px 14px;
+    font-size: 15px; line-height: 1.75; color: var(--text);
+    border-radius: var(--radius);
+  }
+  .segment.done:hover { background: rgba(0,0,0,.025); }
+
+  /* ERROR */
+  .segment.error {
+    background: #fef2f2; border: 1px solid #fecaca;
+    border-radius: var(--radius); padding: 12px 16px;
+    font-size: 14px; color: var(--danger);
+  }
+
+  /* ── Phrase spans ───────────────────────────────────────────────────────── */
+  .phrase-span {
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 3px;
+    cursor: pointer;
+    border-radius: 3px;
+    padding: 0 1px;
+    transition: background var(--t), color var(--t);
+  }
+  .phrase-span:hover {
+    background: var(--accent-soft);
+    text-decoration-style: solid;
+  }
+  .phrase-span.altered {
+    background: var(--accent-soft);
+    text-decoration-style: solid;
+    text-decoration-color: var(--accent);
+  }
+
+  /* ── Phrase dropdown ────────────────────────────────────────────────────── */
+  #phrase-dropdown {
+    position: fixed;
+    z-index: 9999;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+    min-width: 160px;
+    max-width: 280px;
+    display: none;
+    flex-direction: column;
+    animation: dropIn 120ms ease;
+  }
+  @keyframes dropIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .dropdown-header {
+    padding: 8px 14px 6px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .dropdown-current {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dropdown-item {
+    padding: 9px 14px;
+    font-size: 14px;
+    color: var(--text);
+    cursor: pointer;
+    transition: background var(--t);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dropdown-item:hover { background: var(--accent-soft); }
+  .dropdown-item.active-alt {
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .dropdown-item .check {
+    width: 14px; height: 14px; flex-shrink: 0;
+    color: var(--accent);
+    visibility: hidden;
+  }
+  .dropdown-item.active-alt .check { visibility: visible; }
+
+  /* ── Mode toggle ────────────────────────────────────────────────────────── */
+  .mode-toggle {
+    display: flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .mode-toggle button {
+    font: inherit; font-size: 12.5px; font-weight: 500;
+    color: var(--muted); background: transparent;
+    border: none; padding: 5px 12px; cursor: pointer;
+    transition: background var(--t), color var(--t);
+  }
+  .mode-toggle button.active {
+    background: var(--accent); color: #fff;
+  }
+  .mode-toggle button:disabled { opacity: .45; cursor: default; }
+
+  /* ── Persona grid ────────────────────────────────────────────────────────── */
+  .persona-wrap {
+    flex: 1;
+    overflow: auto;
+    display: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .persona-wrap.visible { display: block; }
+
+  .persona-grid {
+    display: grid;
+    /* grid-template-columns set via JS */
+    min-width: max-content;
+  }
+
+  /* Header row cells */
+  .pg-header-cell {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--surface);
+    border-bottom: 2px solid var(--border);
+    border-right: 1px solid var(--border);
+    padding: 10px 16px;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: .06em; text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .pg-header-cell:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 30;
+    background: var(--surface);
+  }
+  .pg-header-cell.persona-col {
+    font-size: 12.5px; font-weight: 600;
+    letter-spacing: .01em; text-transform: none;
+    color: var(--text);
+  }
+
+  /* Data row wrapper (display:contents so children join parent grid) */
+  .pg-row { display: contents; }
+
+  /* All data cells */
+  .pg-cell {
+    padding: 14px 16px;
+    font-size: 14px; line-height: 1.75;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    min-height: 54px;
+  }
+
+  /* Source column — sticky left */
+  .pg-cell.source-cell {
+    position: sticky;
+    left: 0;
+    z-index: 10;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 13px;
+    border-right: 2px solid var(--border);
+  }
+
+  /* Translation cells */
+  .pg-cell.trans-cell { color: var(--text); }
+
+  /* Streaming: blinking cursor */
+  .pg-cell.trans-cell.streaming::after {
+    content: "▋";
+    font-size: 12px;
+    color: var(--accent);
+    animation: blink .9s step-end infinite;
+    margin-left: 1px;
+  }
+
+  /* Error cell */
+  .pg-cell.trans-cell.cell-error {
+    color: var(--danger);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Header ───────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">
+    <div class="logo-mark">
+      <svg width="13" height="13" viewBox="0 0 16 16">
+        <path d="M2 3h12v2H2zm0 4h9v2H2zm0 4h12v2H2z"/>
+      </svg>
+    </div>
+    Verbatim
+  </div>
+
+  <div class="header-controls">
+    <div class="lang-bar">
+      <select id="source-lang">
+        <option value="English">English</option>
+        <option value="Chinese (Simplified)">Chinese (Simplified)</option>
+        <option value="Chinese (Traditional)">Chinese (Traditional)</option>
+        <option value="Japanese">Japanese</option>
+        <option value="Korean">Korean</option>
+        <option value="French">French</option>
+        <option value="German">German</option>
+        <option value="Spanish">Spanish</option>
+        <option value="Portuguese">Portuguese</option>
+        <option value="Italian">Italian</option>
+        <option value="Russian">Russian</option>
+        <option value="Arabic">Arabic</option>
+        <option value="Hindi">Hindi</option>
+        <option value="Thai">Thai</option>
+        <option value="Vietnamese">Vietnamese</option>
+        <option value="Dutch">Dutch</option>
+        <option value="Polish">Polish</option>
+        <option value="Turkish">Turkish</option>
+      </select>
+      <span class="lang-sep">→</span>
+      <select id="target-lang">
+        <option value="Chinese (Traditional)" selected>Chinese (Traditional)</option>
+        <option value="Chinese (Simplified)">Chinese (Simplified)</option>
+        <option value="English">English</option>
+        <option value="Japanese">Japanese</option>
+        <option value="Korean">Korean</option>
+        <option value="French">French</option>
+        <option value="German">German</option>
+        <option value="Spanish">Spanish</option>
+        <option value="Portuguese">Portuguese</option>
+        <option value="Italian">Italian</option>
+        <option value="Russian">Russian</option>
+        <option value="Arabic">Arabic</option>
+        <option value="Hindi">Hindi</option>
+        <option value="Thai">Thai</option>
+        <option value="Vietnamese">Vietnamese</option>
+        <option value="Dutch">Dutch</option>
+        <option value="Polish">Polish</option>
+        <option value="Turkish">Turkish</option>
+      </select>
+    </div>
+
+    <button class="btn-icon" id="btn-swap" title="Swap languages">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+        <path d="M11 2.5l3 3-3 3V6H2V4.5h9V2.5zm-6 6l-3 3 3 3v-2h9V11H5v-2.5z"/>
+      </svg>
+    </button>
+
+    <div class="api-key-wrap">
+      <input type="password" id="api-key" placeholder="sk-ant-…  API key" spellcheck="false" autocomplete="off">
+      <button class="api-key-toggle" id="api-key-toggle" title="Show/hide key">
+        <svg id="eye-show" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M8 3C4.5 3 1.7 5.1.3 8c1.4 2.9 4.2 5 7.7 5s6.3-2.1 7.7-5C14.3 5.1 11.5 3 8 3zm0 8.3A3.3 3.3 0 1 1 8 4.7a3.3 3.3 0 0 1 0 6.6zm0-5.3a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>
+        </svg>
+        <svg id="eye-hide" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="display:none">
+          <path d="M2.2 1.1L1.1 2.2l2.1 2.1C1.9 5.4.8 6.6.3 8c1.4 2.9 4.2 5 7.7 5 1.2 0 2.3-.3 3.3-.7l2.5 2.5 1.1-1.1L2.2 1.1zm5.8 9.2A3.3 3.3 0 0 1 5.2 6l1.5 1.5a1.8 1.8 0 0 0 2.5 2.5l1.5 1.5c-.8.5-1.7.8-2.7.8zm7.7-2.3c-.7 1.4-1.9 2.5-3.3 3.2l-1.3-1.3a3.3 3.3 0 0 0-4-4L5.6 4.5A7 7 0 0 1 8 4c3.5 0 6.3 2.1 7.7 4z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ── Main ──────────────────────────────────────────────────────────────────── -->
+<main>
+  <div class="source-panel">
+    <div class="panel-label">Source</div>
+    <textarea id="source-input" placeholder="Paste or type the text to translate…" spellcheck="false"></textarea>
+    <div class="source-footer">
+      <span class="char-count" id="char-count">0 characters</span>
+      <button class="btn-translate" id="btn-translate" disabled>
+        <div class="spinner"></div>
+        <span class="btn-label">Translate</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="output-panel">
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="output-header">
+      <div class="panel-label" style="padding:0;border:none;">Translation</div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="mode-toggle">
+          <button id="btn-mode-standard" class="active">Standard</button>
+          <button id="btn-mode-personas" disabled>Personas</button>
+        </div>
+        <button class="btn-clear" id="btn-clear">Clear</button>
+      </div>
+    </div>
+    <div class="segments-wrap" id="segments-wrap">
+      <div class="empty-state" id="empty-state">
+        <svg class="empty-icon" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="8" y="10" width="32" height="28" rx="4"/>
+          <line x1="14" y1="18" x2="34" y2="18"/>
+          <line x1="14" y1="24" x2="28" y2="24"/>
+          <line x1="14" y1="30" x2="31" y2="30"/>
+        </svg>
+        <p>Translation will appear here.<br>Paste text on the left and click Translate.</p>
+      </div>
+    </div>
+    <div class="persona-wrap" id="persona-wrap">
+      <div class="persona-grid" id="persona-grid"></div>
+    </div>
+  </div>
+</main>
+
+<!-- ── Phrase dropdown (singleton) ──────────────────────────────────────────── -->
+<div id="phrase-dropdown" role="listbox" aria-label="Alternative translations"></div>
+
+<script>
+/* ── DOM refs ─────────────────────────────────────────────────────────────── */
+const sourceInput      = document.getElementById('source-input');
+const charCount        = document.getElementById('char-count');
+const btnTranslate     = document.getElementById('btn-translate');
+const segmentsWrap     = document.getElementById('segments-wrap');
+const emptyState       = document.getElementById('empty-state');
+const progressFill     = document.getElementById('progress-fill');
+const btnClear         = document.getElementById('btn-clear');
+const btnSwap          = document.getElementById('btn-swap');
+const sourceLang       = document.getElementById('source-lang');
+const targetLang       = document.getElementById('target-lang');
+const apiKeyInput      = document.getElementById('api-key');
+const apiKeyToggle     = document.getElementById('api-key-toggle');
+const eyeShow          = document.getElementById('eye-show');
+const eyeHide          = document.getElementById('eye-hide');
+const dropdown         = document.getElementById('phrase-dropdown');
+const btnModeStandard  = document.getElementById('btn-mode-standard');
+const btnModePersonas  = document.getElementById('btn-mode-personas');
+const personaWrap      = document.getElementById('persona-wrap');
+const personaGrid      = document.getElementById('persona-grid');
+
+/* ── State ────────────────────────────────────────────────────────────────── */
+let isTranslating        = false;
+let abortController      = null;
+let currentMode          = 'standard';   // 'standard' | 'personas'
+let personasList         = [];           // [{name}, ...] fetched from /api/personas
+let personaSegmentData   = [];           // [si][pi] = {text:'', status:'pending'|'streaming'|'done'|'error'}
+let isPersonaTranslating = false;
+let personaAbortCtrl     = null;
+
+/*
+  segmentData[i] = {
+    source:      string,           // original source text
+    translation: string,           // current translation text
+    status:      'pending' | 'active' | 'phraseLoading' | 'interactive' | 'adjusting' | 'done' | 'error',
+    phrases:     null | Array<{ text, alts, altered: bool }>,
+  }
+*/
+let segmentData = [];
+
+// Dropdown context
+let dropdownCtx = null;  // { segIdx, phraseIdx }
+
+/* ── Persist API key ──────────────────────────────────────────────────────── */
+const STORAGE_KEY = 'verbatim_api_key';
+apiKeyInput.value = localStorage.getItem(STORAGE_KEY) || '';
+apiKeyInput.addEventListener('change', () => localStorage.setItem(STORAGE_KEY, apiKeyInput.value.trim()));
+
+/* ── Eye toggle ───────────────────────────────────────────────────────────── */
+apiKeyToggle.addEventListener('click', () => {
+  const hide = apiKeyInput.type === 'password';
+  apiKeyInput.type = hide ? 'text' : 'password';
+  eyeShow.style.display = hide ? 'none' : '';
+  eyeHide.style.display = hide ? '' : 'none';
+});
+
+/* ── Lang swap ────────────────────────────────────────────────────────────── */
+btnSwap.addEventListener('click', () => {
+  const srcOpts = [...sourceLang.options].map(o => o.value);
+  const tgtOpts = [...targetLang.options].map(o => o.value);
+  const tmp = sourceLang.value;
+  if (srcOpts.includes(targetLang.value) && tgtOpts.includes(tmp)) {
+    sourceLang.value = targetLang.value;
+    targetLang.value = tmp;
+  }
+});
+
+/* ── Char count / button state ───────────────────────────────────────────── */
+function updateUI() {
+  const len = sourceInput.value.length;
+  charCount.textContent = len === 1 ? '1 character' : `${len.toLocaleString()} characters`;
+  btnTranslate.disabled = isTranslating || isPersonaTranslating || len === 0;
+}
+sourceInput.addEventListener('input', updateUI);
+updateUI();
+
+/* ── Helpers ──────────────────────────────────────────────────────────────── */
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function setProgress(done, total) {
+  progressFill.style.width = total > 0 ? `${(done / total) * 100}%` : '0%';
+}
+
+function setTranslating(val) {
+  isTranslating = val;
+  btnTranslate.classList.toggle('loading', val);
+  btnTranslate.disabled = val || sourceInput.value.length === 0;
+}
+
+function showFatalError(msg) {
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="flex-shrink:0;margin-top:1px">
+      <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm-.75 4h1.5v4.5h-1.5V5zm0 6h1.5v1.5h-1.5V11z"/>
+    </svg>
+    <span>${escHtml(msg)}</span>`;
+  segmentsWrap.insertBefore(toast, segmentsWrap.firstChild);
+  emptyState.style.display = 'none';
+}
+
+/* ── Phrase HTML builder ─────────────────────────────────────────────────── */
+/*
+  Walks through `translation`, wraps each phrase.text in a clickable span.
+  Phrases are matched in document order (left-to-right through the text).
+*/
+function buildPhrasedHTML(segIdx) {
+  const { translation, phrases } = segmentData[segIdx];
+  if (!phrases || phrases.length === 0) return escHtml(translation);
+
+  // Map each phrase to its first occurrence position (advancing cursor to avoid overlaps)
+  let cursor = 0;
+  const positioned = [];
+  for (let pi = 0; pi < phrases.length; pi++) {
+    const p = phrases[pi];
+    const idx = translation.indexOf(p.text, cursor);
+    if (idx === -1) continue;
+    positioned.push({ pi, text: p.text, idx });
+    cursor = idx + p.text.length;
+  }
+  positioned.sort((a, b) => a.idx - b.idx);
+
+  let html = '';
+  let pos = 0;
+  for (const item of positioned) {
+    if (item.idx > pos) html += escHtml(translation.slice(pos, item.idx));
+    const p = phrases[item.pi];
+    const cls = 'phrase-span' + (p.altered ? ' altered' : '');
+    html += `<span class="${cls}" data-seg="${segIdx}" data-pi="${item.pi}">${escHtml(item.text)}</span>`;
+    pos = item.idx + item.text.length;
+  }
+  if (pos < translation.length) html += escHtml(translation.slice(pos));
+  return html;
+}
+
+/* ── Segment rendering ───────────────────────────────────────────────────── */
+function getOrCreateEl(i) {
+  let el = document.getElementById(`seg-${i}`);
+  if (!el) {
+    el = document.createElement('div');
+    el.id = `seg-${i}`;
+    el.className = 'segment';
+    segmentsWrap.appendChild(el);
+  }
+  return el;
+}
+
+function renderSegment(i) {
+  const seg = segmentData[i];
+  const el  = getOrCreateEl(i);
+  el.className = `segment ${seg.status}`;
+
+  switch (seg.status) {
+    case 'pending':
+      el.textContent = seg.source;
+      break;
+
+    case 'active':
+      el.innerHTML = `
+        <div class="seg-source">
+          <div class="seg-source-label">Source</div>
+          ${escHtml(seg.source)}
+        </div>
+        <div class="seg-target" id="seg-target-${i}">${escHtml(seg.translation)}</div>`;
+      break;
+
+    case 'phraseLoading':
+      el.innerHTML = escHtml(seg.translation) + '<span class="phrase-loading-bar"></span>';
+      break;
+
+    case 'interactive':
+      el.innerHTML = buildPhrasedHTML(i);
+      break;
+
+    case 'adjusting':
+      el.innerHTML = seg.phrases ? buildPhrasedHTML(i) : escHtml(seg.translation);
+      break;
+
+    case 'done':
+      el.textContent = seg.translation;
+      break;
+
+    case 'error':
+      el.textContent = '⚠ ' + seg.translation;
+      break;
+  }
+}
+
+function renderAll() {
+  emptyState.style.display = segmentData.length ? 'none' : '';
+  segmentData.forEach((_, i) => renderSegment(i));
+}
+
+/* ── Fast token streaming update ─────────────────────────────────────────── */
+function appendToken(i, text) {
+  segmentData[i].translation += text;
+  const el = document.getElementById(`seg-target-${i}`);
+  if (el) el.textContent = segmentData[i].translation;
+}
+
+/* ── Scroll active segment into view ─────────────────────────────────────── */
+function scrollToActive() {
+  const el = segmentsWrap.querySelector('.segment.active, .segment.phraseLoading');
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/* ── Dropdown ─────────────────────────────────────────────────────────────── */
+function showDropdown(segIdx, phraseIdx, anchorEl) {
+  const seg    = segmentData[segIdx];
+  const phrase = seg.phrases[phraseIdx];
+  dropdownCtx  = { segIdx, phraseIdx };
+
+  // Build content
+  dropdown.innerHTML = `
+    <div class="dropdown-header">
+      <span>Alternatives</span>
+      <span class="dropdown-current">${escHtml(phrase.text)}</span>
+    </div>
+    ${phrase.alts.map((alt, ai) => {
+      const isActive = alt === phrase.text;
+      return `<div class="dropdown-item${isActive ? ' active-alt' : ''}" data-ai="${ai}" role="option">
+        <svg class="check" width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+          <path d="M2 7l3.5 3.5L12 3.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        ${escHtml(alt)}
+      </div>`;
+    }).join('')}`;
+
+  // Position below anchor
+  const rect   = anchorEl.getBoundingClientRect();
+  const dw     = dropdown.offsetWidth  || 200;
+  const left   = Math.min(rect.left, window.innerWidth - dw - 12);
+  const top    = rect.bottom + 6;
+
+  dropdown.style.left    = `${Math.max(8, left)}px`;
+  dropdown.style.top     = `${top}px`;
+  dropdown.style.display = 'flex';
+}
+
+function closeDropdown() {
+  dropdown.style.display = 'none';
+  dropdownCtx = null;
+}
+
+/* ── Alt selection ────────────────────────────────────────────────────────── */
+async function selectAlt(segIdx, phraseIdx, altText) {
+  closeDropdown();
+  const seg    = segmentData[segIdx];
+  const phrase = seg.phrases[phraseIdx];
+
+  if (altText === phrase.text) return;  // no change
+
+  // Switch to adjusting state (keep old phrase markup while waiting)
+  seg.status = 'adjusting';
+  renderSegment(segIdx);
+
+  const apiKey = apiKeyInput.value.trim();
+  try {
+    const resp = await fetch('/api/adjust', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        source:      seg.source,
+        translation: seg.translation,
+        phrase:      phrase.text,
+        alternative: altText,
+        source_lang: sourceLang.value,
+        target_lang: targetLang.value,
+        api_key:     apiKey,
+      }),
+    });
+
+    const result = await resp.json();
+    if (result.error) throw new Error(result.error);
+
+    // Update segment with adjusted translation + new phrases
+    seg.translation = result.translation;
+    seg.phrases     = (result.phrases || []).map(p => ({ ...p, altered: false }));
+
+    // Mark the chosen alternative as altered if it still appears in the new phrases
+    // (just a visual hint; the new text may differ)
+    seg.status = 'interactive';
+    renderSegment(segIdx);
+
+  } catch (err) {
+    seg.status = 'interactive';
+    renderSegment(segIdx);
+    console.error('Adjust error:', err);
+  }
+}
+
+/* ── Dropdown event delegation ────────────────────────────────────────────── */
+dropdown.addEventListener('click', e => {
+  const item = e.target.closest('.dropdown-item');
+  if (!item || !dropdownCtx) return;
+  const ai     = parseInt(item.dataset.ai);
+  const { segIdx, phraseIdx } = dropdownCtx;
+  const alt    = segmentData[segIdx].phrases[phraseIdx].alts[ai];
+  selectAlt(segIdx, phraseIdx, alt);
+});
+
+// Click on phrase span → open dropdown
+document.addEventListener('click', e => {
+  const span = e.target.closest('.phrase-span');
+  if (span) {
+    const segIdx   = parseInt(span.dataset.seg);
+    const phraseIdx = parseInt(span.dataset.pi);
+    const seg = segmentData[segIdx];
+    if (!seg || seg.status === 'adjusting') return;
+    // Toggle: close if same phrase, open otherwise
+    if (dropdownCtx && dropdownCtx.segIdx === segIdx && dropdownCtx.phraseIdx === phraseIdx) {
+      closeDropdown();
+    } else {
+      showDropdown(segIdx, phraseIdx, span);
+    }
+    e.stopPropagation();
+    return;
+  }
+  // Click outside → close
+  if (!dropdown.contains(e.target)) closeDropdown();
+});
+
+// Close on scroll inside segments wrap
+segmentsWrap.addEventListener('scroll', closeDropdown, { passive: true });
+
+/* ── Mode toggle ──────────────────────────────────────────────────────────── */
+function setMode(mode) {
+  currentMode = mode;
+  btnModeStandard.classList.toggle('active', mode === 'standard');
+  btnModePersonas.classList.toggle('active', mode === 'personas');
+  segmentsWrap.style.display = mode === 'standard' ? '' : 'none';
+  personaWrap.classList.toggle('visible', mode === 'personas');
+}
+btnModeStandard.addEventListener('click', () => setMode('standard'));
+btnModePersonas.addEventListener('click', () => setMode('personas'));
+
+/* ── Load personas on startup ─────────────────────────────────────────────── */
+async function loadPersonas() {
+  try {
+    const r = await fetch('/api/personas');
+    const d = await r.json();
+    personasList = d.personas || [];
+    btnModePersonas.disabled = personasList.length === 0;
+    if (personasList.length === 0) {
+      btnModePersonas.title = 'No personas defined in personas.md';
+    }
+  } catch {
+    btnModePersonas.disabled = true;
+  }
+}
+loadPersonas();
+
+/* ── Persona grid builder ────────────────────────────────────────────────── */
+function buildPersonaGrid(segs) {
+  const N = personasList.length;
+  personaGrid.style.gridTemplateColumns = `220px repeat(${N}, 300px)`;
+  personaGrid.innerHTML = '';
+
+  // Header row
+  const srcHeader = document.createElement('div');
+  srcHeader.className = 'pg-header-cell';
+  srcHeader.textContent = 'Source';
+  personaGrid.appendChild(srcHeader);
+
+  personasList.forEach(p => {
+    const h = document.createElement('div');
+    h.className = 'pg-header-cell persona-col';
+    h.textContent = p.name;
+    personaGrid.appendChild(h);
+  });
+
+  // Data rows
+  segs.forEach((src, si) => {
+    const row = document.createElement('div');
+    row.className = 'pg-row';
+    row.id = `pg-row-${si}`;
+
+    const srcCell = document.createElement('div');
+    srcCell.className = 'pg-cell source-cell';
+    srcCell.textContent = src;
+    row.appendChild(srcCell);
+
+    personasList.forEach((p, pi) => {
+      const cell = document.createElement('div');
+      cell.className = 'pg-cell trans-cell';
+      cell.id = `pg-cell-${si}-${pi}`;
+      row.appendChild(cell);
+    });
+
+    personaGrid.appendChild(row);
+  });
+}
+
+function pgAppendToken(si, pi, text) {
+  personaSegmentData[si][pi].text += text;
+  const cell = document.getElementById(`pg-cell-${si}-${pi}`);
+  if (cell) cell.textContent = personaSegmentData[si][pi].text;
+}
+
+function pgSetStreaming(si, pi, on) {
+  const cell = document.getElementById(`pg-cell-${si}-${pi}`);
+  if (!cell) return;
+  cell.classList.toggle('streaming', on);
+}
+
+/* ── Persona translate ───────────────────────────────────────────────────── */
+async function startPersonasTranslation() {
+  const text   = sourceInput.value.trim();
+  const apiKey = apiKeyInput.value.trim();
+  if (!text || isPersonaTranslating) return;
+
+  if (!apiKey) {
+    apiKeyInput.focus();
+    apiKeyInput.style.borderColor = 'var(--danger)';
+    setTimeout(() => { apiKeyInput.style.borderColor = ''; }, 1400);
+    return;
+  }
+
+  // Reset
+  personaSegmentData = [];
+  personaGrid.innerHTML = '';
+  setProgress(0, 1);
+  isPersonaTranslating = true;
+  updateUI();
+  setTranslating(true);
+  personaAbortCtrl = new AbortController();
+
+  try {
+    const resp = await fetch('/api/translate-personas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text,
+        source_lang: sourceLang.value,
+        target_lang: targetLang.value,
+        api_key:     apiKey,
+      }),
+      signal: personaAbortCtrl.signal,
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.error || `Server error ${resp.status}`);
+    }
+
+    const reader  = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer    = '';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        let ev;
+        try { ev = JSON.parse(line.slice(6)); } catch { continue; }
+
+        switch (ev.type) {
+
+          case 'segments': {
+            personaSegmentData = ev.segments.map(() =>
+              personasList.map(() => ({ text: '', status: 'pending' }))
+            );
+            buildPersonaGrid(ev.segments);
+            break;
+          }
+
+          case 'persona_segment_start': {
+            const { persona: pi, segment: si } = ev;
+            personaSegmentData[si][pi].status = 'streaming';
+            pgSetStreaming(si, pi, true);
+            document.getElementById(`pg-cell-${si}-${pi}`)
+              ?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+            break;
+          }
+
+          case 'persona_token':
+            pgAppendToken(ev.segment, ev.persona, ev.text);
+            break;
+
+          case 'persona_segment_done': {
+            const { persona: pi, segment: si, progress } = ev;
+            personaSegmentData[si][pi].status = 'done';
+            pgSetStreaming(si, pi, false);
+            if (progress) setProgress(progress[0], progress[1]);
+            break;
+          }
+
+          case 'persona_error': {
+            const { persona: pi, segment: si } = ev;
+            personaSegmentData[si][pi].status = 'error';
+            pgSetStreaming(si, pi, false);
+            const cell = document.getElementById(`pg-cell-${si}-${pi}`);
+            if (cell) {
+              cell.classList.add('cell-error');
+              cell.textContent = '⚠ ' + ev.message;
+            }
+            break;
+          }
+
+          case 'fatal':
+            showFatalError(ev.message);
+            isPersonaTranslating = false;
+            setTranslating(false);
+            updateUI();
+            break;
+
+          case 'done':
+            setProgress(1, 1);
+            isPersonaTranslating = false;
+            setTranslating(false);
+            updateUI();
+            break;
+        }
+      }
+    }
+  } catch (err) {
+    if (err.name !== 'AbortError') {
+      showFatalError(err.message || 'Unexpected error.');
+    }
+    isPersonaTranslating = false;
+    setTranslating(false);
+    updateUI();
+  }
+}
+
+/* ── Clear ────────────────────────────────────────────────────────────────── */
+btnClear.addEventListener('click', () => {
+  if (isTranslating) abortController?.abort();
+  if (isPersonaTranslating) personaAbortCtrl?.abort();
+  closeDropdown();
+  segmentData = [];
+  segmentsWrap.querySelectorAll('.segment, .toast').forEach(el => el.remove());
+  emptyState.style.display = '';
+  personaSegmentData = [];
+  personaGrid.innerHTML = '';
+  progressFill.style.width = '0%';
+  setTranslating(false);
+  isPersonaTranslating = false;
+  updateUI();
+});
+
+/* ── Translate ────────────────────────────────────────────────────────────── */
+btnTranslate.addEventListener('click', async () => {
+  if (currentMode === 'personas') { startPersonasTranslation(); return; }
+
+  const text = sourceInput.value.trim();
+  if (!text || isTranslating) return;
+
+  const apiKey = apiKeyInput.value.trim();
+  if (!apiKey) {
+    apiKeyInput.focus();
+    apiKeyInput.style.borderColor = 'var(--danger)';
+    setTimeout(() => { apiKeyInput.style.borderColor = ''; }, 1400);
+    return;
+  }
+
+  // Reset
+  closeDropdown();
+  segmentsWrap.querySelectorAll('.segment, .toast').forEach(el => el.remove());
+  emptyState.style.display = 'none';
+  segmentData = [];
+  setProgress(0, 1);
+  setTranslating(true);
+  abortController = new AbortController();
+
+  try {
+    const resp = await fetch('/api/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text,
+        source_lang: sourceLang.value,
+        target_lang: targetLang.value,
+        api_key: apiKey,
+      }),
+      signal: abortController.signal,
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.error || `Server error ${resp.status}`);
+    }
+
+    const reader  = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer    = '';
+    let doneCount = 0;
+    let total     = 0;
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        let ev;
+        try { ev = JSON.parse(line.slice(6)); } catch { continue; }
+
+        switch (ev.type) {
+
+          case 'segments':
+            total = ev.segments.length;
+            segmentData = ev.segments.map(src => ({
+              source: src, translation: '', status: 'pending', phrases: null,
+            }));
+            renderAll();
+            setProgress(0, total);
+            break;
+
+          case 'segment_start': {
+            const i = ev.index;
+            segmentData[i].status = 'active';
+            renderSegment(i);
+            scrollToActive();
+            break;
+          }
+
+          case 'token':
+            appendToken(ev.index, ev.text);
+            break;
+
+          case 'segment_done': {
+            const i = ev.index;
+            segmentData[i].status = 'phraseLoading';
+            renderSegment(i);
+            doneCount++;
+            setProgress(doneCount, total);
+            break;
+          }
+
+          case 'segment_phrases': {
+            const i = ev.index;
+            const seg = segmentData[i];
+            if (ev.phrases && ev.phrases.length > 0) {
+              seg.phrases = ev.phrases.map(p => ({ ...p, altered: false }));
+              seg.status  = 'interactive';
+            } else {
+              seg.status = 'done';
+            }
+            renderSegment(i);
+            break;
+          }
+
+          case 'error': {
+            const i = ev.index;
+            segmentData[i].status      = 'error';
+            segmentData[i].translation = ev.message;
+            renderSegment(i);
+            setTranslating(false);
+            break;
+          }
+
+          case 'fatal':
+            showFatalError(ev.message);
+            setTranslating(false);
+            break;
+
+          case 'done':
+            setProgress(total, total);
+            setTranslating(false);
+            break;
+        }
+      }
+    }
+  } catch (err) {
+    if (err.name !== 'AbortError') {
+      showFatalError(err.message || 'Unexpected error. Check your API key and try again.');
+    }
+    setTranslating(false);
+  }
+});
+
+/* ── Keyboard shortcut ────────────────────────────────────────────────────── */
+sourceInput.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+    e.preventDefault();
+    if (!btnTranslate.disabled) btnTranslate.click();
+  }
+});
+</script>
+</body>
+</html>
